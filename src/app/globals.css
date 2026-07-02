@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  background: #b98b5e;
+  color: #4a3f35;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.corkboard-texture {
+  background-color: #b98b5e;
+  background-image: radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.05) 0, transparent 45%),
+    radial-gradient(circle at 80% 70%, rgba(0, 0, 0, 0.08) 0, transparent 50%),
+    repeating-radial-gradient(circle at 10% 10%, rgba(0, 0, 0, 0.035) 0px, rgba(0, 0, 0, 0.035) 1px, transparent 2px, transparent 6px),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.02) 0px, rgba(0, 0, 0, 0.02) 2px, transparent 2px, transparent 8px);
+  box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.35);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 8px;
+}
