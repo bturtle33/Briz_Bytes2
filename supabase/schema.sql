@@ -161,10 +161,21 @@ end $$;
 
 -- =============================================================================
 -- Realtime: add tables to the supabase_realtime publication
+-- Wrapped so this is safe to re-run — a plain "ALTER PUBLICATION ... ADD
+-- TABLE" errors (and can abort the whole script) if the table is already a
+-- member, which happens if this file is ever run more than once.
 -- =============================================================================
-alter publication supabase_realtime add table public.items;
-alter publication supabase_realtime add table public.settings;
-alter publication supabase_realtime add table public.bucket_items;
-alter publication supabase_realtime add table public.countdowns;
-alter publication supabase_realtime add table public.journal_entries;
-alter publication supabase_realtime add table public.mood_log;
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['items','settings','bucket_items','countdowns','love_notes','playlist_tracks','journal_entries','mood_log']
+  loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

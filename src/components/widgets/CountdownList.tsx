@@ -13,11 +13,17 @@ export function CountdownList() {
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const celebratedToday = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("countdowns").select("*").order("date", { ascending: true });
+      const { data, error: fetchError } = await supabase.from("countdowns").select("*").order("date", { ascending: true });
+      if (fetchError) {
+        console.error("countdowns fetch failed:", fetchError.message);
+        setError(fetchError.message);
+        return;
+      }
       if (data) setCountdowns(data as Countdown[]);
     })();
 
@@ -55,11 +61,16 @@ export function CountdownList() {
 
   const add = async () => {
     if (!title.trim() || !date) return;
-    const { data } = await supabase
+    const { data, error: insertError } = await supabase
       .from("countdowns")
       .insert({ title: title.trim(), date, emoji: "🎉" })
       .select()
       .single();
+    if (insertError) {
+      console.error("countdowns insert failed:", insertError.message);
+      setError(insertError.message);
+      return;
+    }
     if (data) setCountdowns((prev) => [...prev, data as Countdown]);
     setTitle("");
     setDate("");
@@ -96,6 +107,7 @@ export function CountdownList() {
           );
         })}
       </div>
+      {error && <div className="text-[10px] text-rose font-body break-words mt-1">⚠ {error}</div>}
       {adding ? (
         <div className="flex flex-col gap-1.5 mt-2">
           <input

@@ -12,21 +12,28 @@ export function Journal({ partnerName }: { partnerName: string | null }) {
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState("");
   const [mood, setMood] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase
+      const { data, error: fetchError } = await supabase
         .from("journal_entries")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(20);
+      if (fetchError) {
+        console.error("journal_entries fetch failed:", fetchError.message);
+        setError(fetchError.message);
+        return;
+      }
       if (data) setEntries(data as JournalEntry[]);
     })();
 
     const channel = supabase
       .channel("journal-realtime")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "journal_entries" }, (payload) => {
-        setEntries((prev) => [payload.new as JournalEntry, ...prev]);
+        const row = payload.new as JournalEntry;
+        setEntries((prev) => (prev.some((e) => e.id === row.id) ? prev : [row, ...prev]));
       })
       .subscribe();
     return () => {
@@ -36,7 +43,17 @@ export function Journal({ partnerName }: { partnerName: string | null }) {
 
   const save = async () => {
     if (!text.trim() || !partnerName) return;
-    await supabase.from("journal_entries").insert({ author: partnerName, entry: text.trim(), mood: mood || null });
+    const { data, error: insertError } = await supabase
+      .from("journal_entries")
+      .insert({ author: partnerName, entry: text.trim(), mood: mood || null })
+      .select()
+      .single();
+    if (insertError) {
+      console.error("journal_entries insert failed:", insertError.message);
+      setError(insertError.message);
+      return;
+    }
+    if (data) setEntries((prev) => [data as JournalEntry, ...prev]);
     setText("");
     setMood("");
     setWriting(false);
@@ -82,6 +99,7 @@ export function Journal({ partnerName }: { partnerName: string | null }) {
           <Plus size={10} /> write an entry
         </button>
       )}
+      {error && <div className="text-[10px] text-rose font-body break-words mb-1">⚠ {error}</div>}
 
       <div className="flex flex-col gap-2 max-h-[160px] overflow-y-auto mt-1">
         {entries.map((e) => (

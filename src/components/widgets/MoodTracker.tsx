@@ -11,10 +11,16 @@ const todayStr = () => new Date().toISOString().slice(0, 10);
 
 export function MoodTracker({ partnerName }: { partnerName: string | null }) {
   const [entries, setEntries] = useState<MoodLogEntry[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("mood_log").select("*").eq("entry_date", todayStr());
+      const { data, error: fetchError } = await supabase.from("mood_log").select("*").eq("entry_date", todayStr());
+      if (fetchError) {
+        console.error("mood_log fetch failed:", fetchError.message);
+        setError(fetchError.message);
+        return;
+      }
       if (data) setEntries(data as MoodLogEntry[]);
     })();
 
@@ -43,11 +49,16 @@ export function MoodTracker({ partnerName }: { partnerName: string | null }) {
 
   const setMood = async (emoji: string) => {
     if (!partnerName) return;
-    const { data } = await supabase
+    const { data, error: upsertError } = await supabase
       .from("mood_log")
       .upsert({ entry_date: todayStr(), author: partnerName, emoji }, { onConflict: "entry_date,author" })
       .select()
       .single();
+    if (upsertError) {
+      console.error("mood_log upsert failed:", upsertError.message);
+      setError(upsertError.message);
+      return;
+    }
     if (data) {
       setEntries((prev) => {
         const idx = prev.findIndex((e) => e.author === partnerName);
@@ -79,6 +90,7 @@ export function MoodTracker({ partnerName }: { partnerName: string | null }) {
           </button>
         ))}
       </div>
+      {error && <div className="text-[10px] text-rose font-body break-words mb-1">⚠ {error}</div>}
       {others.length > 0 && (
         <div className="text-[11px] font-body opacity-70">
           {others.map((o) => (

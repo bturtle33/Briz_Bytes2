@@ -31,10 +31,21 @@ export async function GET() {
     lng: Number(process.env.NEXT_PUBLIC_PARTNER_B_LNG),
   };
 
+  if ([a.lat, a.lng, b.lat, b.lng].some((n) => Number.isNaN(n))) {
+    console.error(
+      "Weather env vars missing or invalid. Check NEXT_PUBLIC_PARTNER_A_LAT/LNG and NEXT_PUBLIC_PARTNER_B_LAT/LNG in your deployment environment variables."
+    );
+    return NextResponse.json(
+      { error: "Weather location coordinates aren't configured on the server." },
+      { status: 500 }
+    );
+  }
+
   try {
     const [weatherA, weatherB] = await Promise.all([fetchWeather(a), fetchWeather(b)]);
     return NextResponse.json({ a: weatherA, b: weatherB });
   } catch (e) {
+    console.error("Weather fetch failed:", e instanceof Error ? e.message : e);
     return NextResponse.json({ error: "Could not load weather right now." }, { status: 502 });
   }
 }

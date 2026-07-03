@@ -23,26 +23,42 @@ export function DailyLoveNote() {
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
   const [seeded, setSeeded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("love_notes").select("*").order("created_at", { ascending: true });
+      const { data, error: fetchError } = await supabase.from("love_notes").select("*").order("created_at", { ascending: true });
+      if (fetchError) {
+        console.error("love_notes fetch failed:", fetchError.message);
+        setError(fetchError.message);
+        return;
+      }
       if (data && data.length > 0) {
         setNotes(data as LoveNote[]);
       } else if (!seeded) {
         setSeeded(true);
-        const { data: inserted } = await supabase
+        const { data: inserted, error: seedError } = await supabase
           .from("love_notes")
           .insert(DEFAULT_NOTES.map((text) => ({ text })))
           .select();
-        if (inserted) setNotes(inserted as LoveNote[]);
+        if (seedError) {
+          console.error("love_notes seed failed:", seedError.message);
+          setError(seedError.message);
+        } else if (inserted) {
+          setNotes(inserted as LoveNote[]);
+        }
       }
     })();
   }, [seeded]);
 
   const add = async () => {
     if (!text.trim()) return;
-    const { data } = await supabase.from("love_notes").insert({ text: text.trim() }).select().single();
+    const { data, error: insertError } = await supabase.from("love_notes").insert({ text: text.trim() }).select().single();
+    if (insertError) {
+      console.error("love_notes insert failed:", insertError.message);
+      setError(insertError.message);
+      return;
+    }
     if (data) setNotes((prev) => [...prev, data as LoveNote]);
     setText("");
     setAdding(false);
@@ -55,6 +71,7 @@ export function DailyLoveNote() {
       <PushPin color="#D4A24C" className="absolute -top-1.5 left-3.5" />
       <div className="text-[11px] font-bold opacity-55 uppercase mb-1 font-body">today&apos;s note</div>
       <div className="text-[15px] leading-snug min-h-[54px]">{current?.text || "\u00A0"}</div>
+      {error && <div className="text-[10px] text-rose font-body break-words">⚠ {error}</div>}
       <div className="flex gap-2 mt-1.5">
         <button className="text-[11px] underline opacity-60 font-body" onClick={() => setOffset((o) => o + 1)}>
           another one

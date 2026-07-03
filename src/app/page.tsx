@@ -89,8 +89,9 @@ export default function HomePage() {
       const src = await uploadToMediaBucket(blob, "jpg");
       doCheckpoint();
       await addItem({ type: "photo", src, caption: "", w: 190, h: 230, rotation: rand(-8, 8) });
-    } catch {
-      showToast("Couldn't upload that photo.", true);
+    } catch (e) {
+      console.error("Photo upload failed:", e);
+      showToast(e instanceof Error ? `Couldn't upload that photo: ${e.message}` : "Couldn't upload that photo.", true);
     }
   };
 
@@ -99,8 +100,9 @@ export default function HomePage() {
       const src = await uploadToMediaBucket(file);
       doCheckpoint();
       await addItem({ type: "video", src, caption: "", w: 240, h: 200, rotation: rand(-5, 5) });
-    } catch {
-      showToast("Couldn't upload that video.", true);
+    } catch (e) {
+      console.error("Video upload failed:", e);
+      showToast(e instanceof Error ? `Couldn't upload that video: ${e.message}` : "Couldn't upload that video.", true);
     }
   };
 
@@ -109,8 +111,9 @@ export default function HomePage() {
       const src = await uploadToMediaBucket(file);
       doCheckpoint();
       await addItem({ type: "file", src, file_name: file.name, w: 140, h: 150 });
-    } catch {
-      showToast("Couldn't upload that file.", true);
+    } catch (e) {
+      console.error("File upload failed:", e);
+      showToast(e instanceof Error ? `Couldn't upload that file: ${e.message}` : "Couldn't upload that file.", true);
     }
   };
 
@@ -125,8 +128,9 @@ export default function HomePage() {
       doCheckpoint();
       await addItem({ type: "drawing", src, w: 200, h: 160, rotation: rand(-6, 6) });
       setDrawingOpen(false);
-    } catch {
-      showToast("Couldn't save that doodle.", true);
+    } catch (e) {
+      console.error("Doodle save failed:", e);
+      showToast(e instanceof Error ? `Couldn't save that doodle: ${e.message}` : "Couldn't save that doodle.", true);
     }
   };
 
@@ -136,8 +140,9 @@ export default function HomePage() {
       doCheckpoint();
       await addItem({ type: "audio", src, caption: "Voice memo", w: 210, h: 110 });
       setAudioOpen(false);
-    } catch {
-      showToast("Couldn't save that recording.", true);
+    } catch (e) {
+      console.error("Voice memo save failed:", e);
+      showToast(e instanceof Error ? `Couldn't save that recording: ${e.message}` : "Couldn't save that recording.", true);
     }
   };
 

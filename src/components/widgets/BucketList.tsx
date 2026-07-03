@@ -10,10 +10,16 @@ import { fireHeartBurst } from "@/lib/confetti";
 export function BucketList() {
   const [items, setItems] = useState<BucketItem[]>([]);
   const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("bucket_items").select("*").order("created_at", { ascending: true });
+      const { data, error: fetchError } = await supabase.from("bucket_items").select("*").order("created_at", { ascending: true });
+      if (fetchError) {
+        console.error("bucket_items fetch failed:", fetchError.message);
+        setError(fetchError.message);
+        return;
+      }
       if (data) setItems(data as BucketItem[]);
     })();
 
@@ -41,7 +47,12 @@ export function BucketList() {
 
   const add = async () => {
     if (!text.trim()) return;
-    const { data } = await supabase.from("bucket_items").insert({ text: text.trim(), done: false }).select().single();
+    const { data, error: insertError } = await supabase.from("bucket_items").insert({ text: text.trim(), done: false }).select().single();
+    if (insertError) {
+      console.error("bucket_items insert failed:", insertError.message);
+      setError(insertError.message);
+      return;
+    }
     if (data) setItems((prev) => [...prev, data as BucketItem]);
     setText("");
   };
@@ -97,6 +108,7 @@ export function BucketList() {
           </div>
         ))}
       </div>
+      {error && <div className="text-[10px] text-rose font-body break-words mb-1">⚠ {error}</div>}
       <div className="flex gap-1.5">
         <input
           type="text"

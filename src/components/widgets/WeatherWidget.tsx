@@ -33,10 +33,17 @@ export function WeatherWidget() {
     fetch("/api/weather")
       .then((r) => r.json())
       .then((d) => {
-        if (d.error) setError(true);
-        else setData(d);
+        if (d.error) {
+          console.error("weather API error:", d.error);
+          setError(true);
+        } else {
+          setData(d);
+        }
       })
-      .catch(() => setError(true));
+      .catch((e) => {
+        console.error("weather fetch failed:", e);
+        setError(true);
+      });
   }, []);
 
   return (

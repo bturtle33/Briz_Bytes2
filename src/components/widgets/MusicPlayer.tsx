@@ -18,23 +18,37 @@ export function MusicPlayer() {
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("playlist_tracks").select("*").order("created_at", { ascending: true });
+      const { data, error: fetchError } = await supabase.from("playlist_tracks").select("*").order("created_at", { ascending: true });
+      if (fetchError) {
+        console.error("playlist_tracks fetch failed:", fetchError.message);
+        setError(fetchError.message);
+        return;
+      }
       if (data) setTracks(data as PlaylistTrack[]);
     })();
   }, []);
 
   const addYoutube = async () => {
     const id = extractYouTubeId(url.trim());
-    if (!id) return;
-    const { data } = await supabase
+    if (!id) {
+      setError("That doesn't look like a valid YouTube link.");
+      return;
+    }
+    const { data, error: insertError } = await supabase
       .from("playlist_tracks")
       .insert({ title: title.trim() || "our song", kind: "youtube", url: id })
       .select()
       .single();
+    if (insertError) {
+      console.error("playlist_tracks insert failed:", insertError.message);
+      setError(insertError.message);
+      return;
+    }
     if (data) setTracks((prev) => [...prev, data as PlaylistTrack]);
     setTitle("");
     setUrl("");
@@ -42,14 +56,20 @@ export function MusicPlayer() {
 
   const addUpload = async (file: File) => {
     setUploading(true);
+    setError(null);
     try {
       const publicUrl = await uploadToMediaBucket(file);
-      const { data } = await supabase
+      const { data, error: insertError } = await supabase
         .from("playlist_tracks")
         .insert({ title: file.name.replace(/\.[^.]+$/, ""), kind: "audio", url: publicUrl })
         .select()
         .single();
+      if (insertError) throw insertError;
       if (data) setTracks((prev) => [...prev, data as PlaylistTrack]);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Upload failed.";
+      console.error("playlist track upload failed:", message);
+      setError(message);
     } finally {
       setUploading(false);
     }
@@ -135,6 +155,7 @@ export function MusicPlayer() {
             e.target.value = "";
           }}
         />
+        {error && <div className="text-[10px] text-rose font-body break-words">⚠ {error}</div>}
       </div>
     </div>
   );
